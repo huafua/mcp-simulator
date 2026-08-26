@@ -1,0 +1,23 @@
+### 
+POST http://localhost:8888 HTTP/1.1
+Content-Type: application/json
+
+{"name":"tool/list","args":{}}
+
+### 
+POST http://localhost:8888 HTTP/1.1
+Content-Type: application/json
+
+{"name":"calculate","args":{"a":20,"b":210}}
+
+### 
+POST http://localhost:8888 HTTP/1.1
+Content-Type: application/json
+
+{"name":"hello","args":{"username":"Thomas"}}
+
+### 
+POST http://localhost:8888 HTTP/1.1
+Content-Type: application/json
+
+{"name":"info"}

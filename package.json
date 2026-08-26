@@ -1,0 +1,9 @@
+{
+  "name": "python-tutor",
+  "version": "1.0.0",
+  "main": "index.js",
+  "repository": "https://gitee.com/huafua/python-tutor",
+  "author": "huafua",
+  "license": "mit",
+  "private": false
+}
