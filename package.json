@@ -1,9 +1,12 @@
 {
-  "name": "python-tutor",
-  "version": "1.0.0",
-  "main": "index.js",
-  "repository": "https://gitee.com/huafua/python-tutor",
-  "author": "huafua",
-  "license": "mit",
-  "private": false
+    "name": "mcp-simulator",
+    "version": "1.0.0",
+    "main": "index.js",
+    "repository": "https://gitee.com/huafua/mcp-simulator",
+    "author": "huafua",
+    "license": "mit",
+    "private": false,
+    "scripts": {
+        "dev": "node --watch --env-file=.env index.js"
+    }
 }
