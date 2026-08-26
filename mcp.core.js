@@ -79,11 +79,15 @@ class McpServer {
     /**
      * 構造方法
      * @param {number} port 監聽的端口
+     * @param {object} config 配置項
+     * @param {boolean} config.testMode 是否啓用測試模式
+     * @param {number} config.port 測試服務器的監聽端口
      */
-    constructor(port) {
+    constructor(port, config) {
         this.port = port;
         this.server = http.createServer(this.handleRequest.bind(this));
         this.registry = new McpRegistry();
+        this.config = Object.assign({ testMode: true, port: 8881 }, config);
     }
     /**
      * 注冊工具
@@ -155,8 +159,30 @@ class McpServer {
 
     start() {
         this.server.listen(this.port, () => {
-            console.log(`Server running at ${this.port}`);
+            console.log(`\x1b[33mServer running at ${this.port}\x1b[0m`);
         });
+        if (this.config.testMode) {
+            http.createServer((req, res) => {
+                res.setHeader("Content-type", "application/json");
+                res.writeHead(200, "Successfully fetched test server data");
+                res.end(
+                    JSON.stringify({
+                        code: 200,
+                        data: "Alice Bruce Chris Daniel Emma Frank Grace Henry Jake Karen"
+                            .split(/\s+/)
+                            .map((username) => ({
+                                username,
+                                gender: Math.random() > 0.5 ? "FEMALE" : "MALE",
+                                age: Math.ceil(Math.random() * 20) + 20,
+                            })),
+                    }),
+                );
+            }).listen(this.config.port, () => {
+                console.log(
+                    `\x1b[34mTest Server running at ${this.config.port}\x1b[0m`,
+                );
+            });
+        }
     }
 }
 

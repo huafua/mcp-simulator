@@ -1,7 +1,8 @@
 const { McpServer } = require("./mcp.core");
 /******************************************************************************/
 
-new McpServer(process.env.PORT || 8889)
+const TEST_PORT = 3000;
+new McpServer(process.env.PORT || 8889, { testMode: true, port: TEST_PORT })
     .register(
         {
             name: "info",
@@ -42,36 +43,13 @@ new McpServer(process.env.PORT || 8889)
     )
     .register(
         {
-            name: "fetch-posts",
-            description:
-                "fetch posts from https://jsonplaceholder.typicode.com/posts",
+            name: "fetch-users",
+            description: `fetch users from http://localhost:${TEST_PORT}`,
         },
         async () => {
-            return [
-                {
-                    id: 1,
-                    name: "Leanne Graham",
-                    username: "Bret",
-                    email: "Sincere@april.biz",
-                    address: {
-                        street: "Kulas Light",
-                        suite: "Apt. 556",
-                        city: "Gwenborough",
-                        zipcode: "92998-3874",
-                        geo: {
-                            lat: "-37.3159",
-                            lng: "81.1496",
-                        },
-                    },
-                    phone: "1-770-736-8031 x56442",
-                    website: "hildegard.org",
-                    company: {
-                        name: "Romaguera-Crona",
-                        catchPhrase: "Multi-layered client-server neural-net",
-                        bs: "harness real-time e-markets",
-                    },
-                },
-            ];
+            let response = await fetch(`http://localhost:${TEST_PORT}`);
+            let data = await response.json();
+            return data;
         },
     )
     .start();

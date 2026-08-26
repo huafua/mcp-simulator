@@ -28,4 +28,4 @@ Content-Type: application/json
 POST {{baseUrl}} HTTP/1.1
 Content-Type: application/json
 
-{"name":"fetch-posts"}
+{"name":"fetch-users"}
