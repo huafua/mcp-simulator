@@ -2,7 +2,7 @@
     "name": "mcp-simulator",
     "version": "1.0.0",
     "main": "index.js",
-    "repository": "https://gitee.com/huafua/mcp-simulator",
+    "repository": "https://github.com/huafua/mcp-simulator",
     "author": "huafua",
     "license": "mit",
     "private": false,

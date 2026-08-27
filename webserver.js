@@ -14,8 +14,11 @@ export class WebServer {
     /**
      * 構造函數
      * @param {number} port 監聽端口
+     * @param {object} config 配置項
+     * @param {string} config.staticRoot
+     * @param {boolean} config.enableStatic
      */
-    constructor(port) {
+    constructor(port, config) {
         this.port = port;
         /**
          * @type {Record<SupportedMethod,RouteMap>}
@@ -24,6 +27,10 @@ export class WebServer {
             GET: new Map(),
             POST: new Map(),
         };
+        this.config = Object.assign(
+            { enableStatic: true, staticRoot: "www" },
+            config,
+        );
         this.server = http.createServer(this.handleRequest.bind(this));
     }
 
@@ -90,13 +97,17 @@ export class WebServer {
      * @returns {Promise<{success:boolean,reason?:string,content?:string|Buffer}>}
      */
     tryUseStatic(req) {
-        const staticFolder = "static";
         return new Promise((resolve, reject) => {
+            if (!this.config.enableStatic)
+                return reject({
+                    success: false,
+                    reason: "Static Service is not activated",
+                });
             let urlObject = new URL(req.url, `http://${req.headers.host}`);
             let filepath = urlObject.pathname.slice(1);
             if (filepath == "")
                 return reject({ success: false, reason: "Not a file" });
-            filepath = path.join(staticFolder, filepath);
+            filepath = path.join(this.config.staticRoot, filepath);
             fs.stat(filepath, (e, stat) => {
                 if (e) {
                     return reject({
@@ -182,9 +193,9 @@ export class WebServer {
             };
 
             if (method === "POST") this.extract(req);
+            let callback = this.routes[method].get(pathname) || this.notFound;
+            setTimeout(callback.bind(this, req, res));
         }
-        let callback = this.routes[method].get(pathname) || this.notFound;
-        setTimeout(callback.bind(this, req, res));
     }
 
     start() {
