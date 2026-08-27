@@ -1,4 +1,6 @@
 import readline from "readline";
+import { createRequire } from "module";
+import fs from "fs";
 
 class StdioServer {
     constructor() {
@@ -88,9 +90,31 @@ class StdioServer {
         });
     }
 
+    listTools() {
+        this.register("tools/list", () => {
+            return [...this.registerdMethods.keys()].filter(
+                (n) => n !== "tools/list",
+            );
+        });
+    }
+
+    loadTools() {
+        if (!fs.existsSync("./tools.js")) return this;
+        const require = createRequire(import.meta.url);
+        /**
+         * @type {{[toolName:string]:(args:{[key:string]:any})=>any}}
+         */
+        let tools = require("./tools");
+        for (let toolName in tools) {
+            this.register(toolName, tools[toolName].bind(this));
+        }
+        this.listTools();
+        return this;
+    }
+
     stop() {
         this.rl.close();
     }
 }
 
-new StdioServer().withDefault().start();
+new StdioServer().loadTools().start();
