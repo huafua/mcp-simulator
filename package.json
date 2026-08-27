@@ -6,6 +6,7 @@
     "author": "huafua",
     "license": "mit",
     "private": false,
+    "type": "module",
     "scripts": {
         "dev": "node --watch --env-file=.env index.js"
     }
