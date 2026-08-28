@@ -36,31 +36,7 @@ export class WebServer {
         );
         this.server = http.createServer(this.handleRequest.bind(this));
 
-        /**
-         * @type {Map<string,import("child_process").ChildProcessWithoutNullStreams>}
-         */
-        this.mcps = new Map();
-
         // this.loadMcps();
-    }
-
-    /**
-     * 从mcps.js加載mcp
-     * @returns {WebServer}
-     */
-    loadMcps() {
-        if (!fs.existsSync("./mcps.js")) return this;
-        const require = createRequire(import.meta.url);
-        /**
-         * @type {string[]}
-         */
-        const { mcps } = require("./mcps.js");
-        mcps.forEach((mcp) => {
-            let mcpProcess = spawn("node", [mcp]);
-            this.mcps.set(this.generateId(mcp), mcpProcess);
-        });
-
-        return this;
     }
 
     /**
@@ -68,7 +44,7 @@ export class WebServer {
      * @param {string} mcpFileName mcp文件路徑
      * @returns {string}
      */
-    generateId(mcpFileName) {
+    static generateId(mcpFileName) {
         return crypto.createHash("md5").update(mcpFileName).digest("hex");
     }
 
@@ -240,5 +216,53 @@ export class WebServer {
         this.server.listen(this.port, () => {
             console.log(`Server running at ${this.port}`);
         });
+    }
+
+    /**
+     * @type {Map<string,import("child_process").ChildProcessWithoutNullStreams>}
+     */
+    static mcps = new Map();
+
+    /**
+     * 从mcps.js加載mcp
+     * @returns {WebServer}
+     */
+    static loadMcps() {
+        if (!fs.existsSync("./mcps.js")) return;
+        const require = createRequire(import.meta.url);
+        /**
+         * @type {string[]}
+         */
+        const { mcps } = require("./mcps.js");
+        mcps.forEach((mcp) => {
+            let mcpProcess = spawn("node", [mcp]);
+            WebServer.mcps.set(WebServer.generateId(mcp), mcpProcess);
+        });
+    }
+
+    /**
+     *
+     * @param {string} mcp mcp文件路徑
+     * @returns {RouteCallback}
+     */
+    static applyStdio() {
+        this.loadMcps();
+        return (req, res, server) => {
+            let mcpId = req.body.mcpId;
+            let p = WebServer.mcps.get(mcpId);
+            if (!p) {
+                return res.json({
+                    success: false,
+                    reason: `No MCP with id '${mcpId}' found`,
+                });
+            }
+            p.stdout.addListener("data", (data) =>
+                setTimeout(() => {
+                    res.end(data);
+                    p.stdout.removeAllListeners();
+                }),
+            );
+            return p.stdin.write(JSON.stringify(req.body) + "\n");
+        };
     }
 }

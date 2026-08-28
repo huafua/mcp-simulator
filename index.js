@@ -1,4 +1,3 @@
-import { spawn } from "child_process";
 import { WebServer } from "./webserver.js";
 
 new WebServer(process.env.PORT, { enableStatic: true })
@@ -14,15 +13,5 @@ new WebServer(process.env.PORT, { enableStatic: true })
             body: req.body,
         });
     })
-    .post("/stdio", (req, res, server) => {
-        const p = spawn("node", ["stdioserver.js"]);
-        p.stdout.addListener("data", (data) =>
-            setTimeout(() => {
-                res.end(data);
-                p.stdout.removeAllListeners();
-                p.kill();
-            }),
-        );
-        return p.stdin.write(JSON.stringify(req.body) + "\n");
-    })
+    .post("/stdio", WebServer.applyStdio())
     .start();
