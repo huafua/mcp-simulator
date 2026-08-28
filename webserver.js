@@ -1,12 +1,14 @@
 import http from "http";
-import fs from "fs";
+import fs, { constants } from "fs";
 import path from "path";
+import { createRequire } from "module";
+import { spawn } from "child_process";
 
 /**
  * @typedef {http.IncomingMessage & {query:Map<string,any>,body:{[key:string]:any}}} MyRequest 請求
  * @typedef {http.ServerResponse & {json:function(string|Record<string,any>)} } MyResponse 響應
  * @typedef {"GET"|"POST"|"PUT"|"DELETE"} SupportedMethod 支持的方式
- * @typedef {(req:MyRequest,res:MyResponse)=>void} RouteCallback 路由回調
+ * @typedef {(req:MyRequest,res:MyResponse,server?:WebServer)=>void} RouteCallback 路由回調
  * @typedef {Map<string,RouteCallback>} RouteMap 路由容器
  */
 
@@ -32,6 +34,32 @@ export class WebServer {
             config,
         );
         this.server = http.createServer(this.handleRequest.bind(this));
+
+        /**
+         * @type {Map<string,import("child_process").ChildProcessWithoutNullStreams>}
+         */
+        this.mcps = new Map();
+
+        // this.loadMcps();
+    }
+
+    /**
+     * 从mcps.js加載mcp
+     * @returns {WebServer}
+     */
+    loadMcps() {
+        if (!fs.existsSync("./mcps.js")) return this;
+        const require = createRequire(import.meta.url);
+        /**
+         * @type {string[]}
+         */
+        const { mcps } = require("./mcps.js");
+        mcps.forEach((mcp) => {
+            let mcpProcess = spawn("node", [mcp]);
+            this.mcps.set(mcp, mcpProcess);
+        });
+
+        return this;
     }
 
     /**
@@ -194,7 +222,7 @@ export class WebServer {
 
             if (method === "POST") this.extract(req);
             let callback = this.routes[method].get(pathname) || this.notFound;
-            setTimeout(callback.bind(this, req, res));
+            setTimeout(callback.bind(this, req, res, this));
         }
     }
 

@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Launch Program",
+            "type": "node", //
+            "request": "launch",
+            "program": "${workspaceFolder}/index.js",
+
+            // 👇 在這裡新增你的環境變數
+            "env": {
+                "PORT": "8810"
+            }
+        }
+    ]
+}
