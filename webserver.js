@@ -1,5 +1,6 @@
 import http from "http";
-import fs, { constants } from "fs";
+import fs from "fs";
+import crypto from "crypto";
 import path from "path";
 import { createRequire } from "module";
 import { spawn } from "child_process";
@@ -56,10 +57,19 @@ export class WebServer {
         const { mcps } = require("./mcps.js");
         mcps.forEach((mcp) => {
             let mcpProcess = spawn("node", [mcp]);
-            this.mcps.set(mcp, mcpProcess);
+            this.mcps.set(this.generateId(mcp), mcpProcess);
         });
 
         return this;
+    }
+
+    /**
+     * 根據mcp文件路徑經md5生成一個id
+     * @param {string} mcpFileName mcp文件路徑
+     * @returns {string}
+     */
+    generateId(mcpFileName) {
+        return crypto.createHash("md5").update(mcpFileName).digest("hex");
     }
 
     /**
