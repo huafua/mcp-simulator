@@ -13,5 +13,5 @@ new WebServer(process.env.PORT, { enableStatic: true })
             body: req.body,
         });
     })
-    .post("/stdio", WebServer.applyStdio())
+    .applyStdio()
     .start();

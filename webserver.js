@@ -36,15 +36,37 @@ export class WebServer {
         );
         this.server = http.createServer(this.handleRequest.bind(this));
 
-        // this.loadMcps();
+        /**
+         * @type {Map<string,{description:string,process:import("child_process").ChildProcessWithoutNullStreams>}}
+         */
+        this.mcps = new Map();
     }
 
+    /**
+     * 从mcps.js加載mcp
+     * @returns {WebServer}
+     */
+    loadMcps() {
+        if (!fs.existsSync("./mcps.js")) return;
+        const require = createRequire(import.meta.url);
+        /**
+         * @type {string[]}
+         */
+        const { mcps } = require("./mcps.js");
+        mcps.forEach((mcp) => {
+            let mcpProcess = spawn("node", [mcp.path]);
+            this.mcps.set(this.generateId(mcp.path), {
+                description: mcp.description,
+                process: mcpProcess,
+            });
+        });
+    }
     /**
      * 根據mcp文件路徑經md5生成一個id
      * @param {string} mcpFileName mcp文件路徑
      * @returns {string}
      */
-    static generateId(mcpFileName) {
+    generateId(mcpFileName) {
         return crypto.createHash("md5").update(mcpFileName).digest("hex");
     }
 
@@ -162,11 +184,14 @@ export class WebServer {
             chunks = Buffer.concat([chunks, chunk]);
         });
         req.on("end", () => {
+            if (!contentType) return;
             if (contentType.includes("application/json")) {
-                req.body = Object.assign(
-                    req.body,
-                    JSON.parse(chunks.toString()),
-                );
+                try {
+                    req.body = Object.assign(
+                        req.body,
+                        JSON.parse(chunks.toString()),
+                    );
+                } catch (e) {}
             }
             if (contentType.includes("application/x-www-form-urlencoded")) {
                 req.body = Object.assign(
@@ -219,50 +244,52 @@ export class WebServer {
     }
 
     /**
-     * @type {Map<string,import("child_process").ChildProcessWithoutNullStreams>}
-     */
-    static mcps = new Map();
-
-    /**
-     * 从mcps.js加載mcp
-     * @returns {WebServer}
-     */
-    static loadMcps() {
-        if (!fs.existsSync("./mcps.js")) return;
-        const require = createRequire(import.meta.url);
-        /**
-         * @type {string[]}
-         */
-        const { mcps } = require("./mcps.js");
-        mcps.forEach((mcp) => {
-            let mcpProcess = spawn("node", [mcp]);
-            WebServer.mcps.set(WebServer.generateId(mcp), mcpProcess);
-        });
-    }
-
-    /**
      *
      * @param {string} mcp mcp文件路徑
      * @returns {RouteCallback}
      */
-    static applyStdio() {
+    applyStdio() {
         this.loadMcps();
-        return (req, res, server) => {
+        this.post("/stdio/call", (req, res, server) => {
             let mcpId = req.body.mcpId;
-            let p = WebServer.mcps.get(mcpId);
+            let p = this.mcps.get(mcpId);
             if (!p) {
                 return res.json({
                     success: false,
                     reason: `No MCP with id '${mcpId}' found`,
                 });
             }
-            p.stdout.addListener("data", (data) =>
+            p.process.stdout.addListener("data", (data) =>
                 setTimeout(() => {
                     res.end(data);
-                    p.stdout.removeAllListeners();
+                    p.process.stdout.removeAllListeners();
                 }),
             );
-            return p.stdin.write(JSON.stringify(req.body) + "\n");
-        };
+            return p.process.stdin.write(JSON.stringify(req.body) + "\n");
+        });
+        this.post("/stdio/list", (req, res) => {
+            Promise.all(
+                [...this.mcps.keys()].map((mcpId) => {
+                    return new Promise((resolve, reject) => {
+                        let mcpInstance = this.mcps.get(mcpId);
+                        let p = mcpInstance.process;
+                        p.stdout.addListener("data", (detail) => {
+                            resolve({
+                                mcpId,
+                                description: mcpInstance.description,
+                                methods: JSON.parse(detail.toString()).result,
+                            });
+                        });
+                        p.stdin.write(
+                            JSON.stringify({
+                                method: "tools/list",
+                                args: {},
+                            }) + "\n",
+                        );
+                    });
+                }),
+            ).then((result) => res.json(result));
+        });
+        return this;
     }
 }
