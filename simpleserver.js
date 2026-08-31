@@ -67,12 +67,24 @@ class StdioServer {
                     success: false,
                     message: "malformed JSON",
                 });
+                this.server.close();
             }
         });
+        return Promise.resolve();
+    }
+
+    /**
+     * 接收消息
+     * @param {{pathname:string,args:{[key:string]:any}}} o 要傳輸的消息
+     */
+    receive(o) {
+        if (!o) throw new Error("O can't be empty");
+        this.server.emit("line", JSON.stringify(o) + "\n");
     }
 }
 
-new StdioServer()
+let server = new StdioServer();
+server
     .register("tools/list", (args) => {
         return {
             success: true,
@@ -97,4 +109,13 @@ new StdioServer()
             result: a - b,
         };
     })
-    .start();
+    .start()
+    .then(() =>
+        server.receive({
+            pathname: "minus",
+            args: {
+                a: 10,
+                b: 2,
+            },
+        }),
+    );
