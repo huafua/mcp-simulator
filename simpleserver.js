@@ -1,7 +1,9 @@
 import { createInterface } from "readline";
 
 /**
- * @typedef {(args:{a:boolean,[key:string]:any})=>{success:boolean,reason?:string,result:any}} CalculationLogic 計算邏輯
+ * @typedef {{[key:string]:any}} CalculationArgument 計算參數
+ * @typedef {{success:boolean,reason?:string,result:any}} CalculationResult 計算結果
+ * @typedef {(args:CalculationArgument)=>CalculationResult} CalculationLogic 計算邏輯
  */
 
 class StdioServer {
