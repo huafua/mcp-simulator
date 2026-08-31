@@ -3,6 +3,9 @@ import { createRequire } from "module";
 import fs from "fs";
 
 class StdioServer {
+    /**
+     * 構造方法
+     */
     constructor() {
         /**
          * @type {Map<string,(args:{[key:string]:any})=>result?:any>}}
@@ -15,6 +18,11 @@ class StdioServer {
         });
     }
 
+    /**
+     * 注冊工具
+     * @param {string} toolName 工具名稱
+     * @param {(arg:{[key:string]:any})=>any} handler 工具實現
+     */
     register(toolName, handler) {
         if (!toolName || typeof toolName !== "string") {
             throw new Error("ToolName must be a non-empty string");
@@ -43,10 +51,18 @@ class StdioServer {
         return this;
     }
 
+    /**
+     * 向標準輸入這 資料
+     * @param {string|object} o 資料
+     * @returns
+     */
     send(o) {
         return process.stdout.write(JSON.stringify(o) + "\n");
     }
 
+    /**
+     * 啓動服務
+     */
     start() {
         this.rl.on("line", async (line) => {
             line = line.trim();
@@ -90,6 +106,9 @@ class StdioServer {
         });
     }
 
+    /**
+     * 列舉工具列表
+     */
     listTools() {
         this.register("tools/list", () => {
             return {
@@ -100,13 +119,18 @@ class StdioServer {
         });
     }
 
-    loadTools() {
-        if (!fs.existsSync("./tools.js")) return this;
+    /**
+     * 加載工具
+     * @param {string} toolsfilepath 工具文件路徑
+     * @returns {StdioServer}
+     */
+    loadTools(toolsfilepath = "./tools.js") {
+        if (!fs.existsSync(toolsfilepath)) return this;
         const require = createRequire(import.meta.url);
         /**
          * @type {{[toolName:string]:(args:{[key:string]:any})=>any}}
          */
-        let tools = require("./tools");
+        let tools = require(toolsfilepath);
         for (let toolName in tools) {
             this.register(toolName, tools[toolName].bind(this));
         }
@@ -114,6 +138,9 @@ class StdioServer {
         return this;
     }
 
+    /**
+     * 停止監聽
+     */
     stop() {
         this.rl.close();
     }

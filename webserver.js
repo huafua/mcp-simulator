@@ -44,15 +44,16 @@ export class WebServer {
 
     /**
      * 从mcps.js加載mcp
+     * @param {string} mcpsfilepath mcp列表文件路徑
      * @returns {WebServer}
      */
-    loadMcps() {
-        if (!fs.existsSync("./mcps.js")) return;
+    loadMcps(mcpsfilepath = "./mcps.js") {
+        if (!fs.existsSync(mcpsfilepath)) return;
         const require = createRequire(import.meta.url);
         /**
          * @type {string[]}
          */
-        const { mcps } = require("./mcps.js");
+        const { mcps } = require(mcpsfilepath);
         mcps.forEach((mcp) => {
             let mcpProcess = spawn("node", [mcp.path]);
             this.mcps.set(this.generateId(mcp.path), {
@@ -61,6 +62,7 @@ export class WebServer {
             });
         });
     }
+
     /**
      * 根據mcp文件路徑經md5生成一個id
      * @param {string} mcpFileName mcp文件路徑
@@ -237,6 +239,9 @@ export class WebServer {
         }
     }
 
+    /**
+     * 啓動服務
+     */
     start() {
         this.server.listen(this.port, () => {
             console.log(`Server running at ${this.port}`);
@@ -244,59 +249,28 @@ export class WebServer {
     }
 
     /**
-     *
-     * @param {string} mcp mcp文件路徑
-     * @returns {RouteCallback}
+     * 啓用stdio服務器
+     * @param {string} mcpsfilepath mcp文件路徑
+     * @returns {WebServer}
      */
-    applyStdio() {
-        this.loadMcps();
+    applyStdio(mcpsfilepath = "./mcps.js") {
+        this.loadMcps(mcpsfilepath);
         this.post("/stdio/call", async (req, res, server) => {
             let mcpId = req.body.mcpId;
-            // let p = this.mcps.get(mcpId);
-            // if (!p) {
-            //     return res.json({
-            //         success: false,
-            //         reason: `No MCP with id '${mcpId}' found`,
-            //     });
-            // }
-            // p.process.stdout.addListener("data", (data) =>
-            //     setTimeout(() => {
-            //         res.end(data);
-            //         p.process.stdout.removeAllListeners();
-            //     }),
-            // );
-            // return p.process.stdin.write(JSON.stringify(req.body) + "\n");
             let data = await this.requestMcpServer(mcpId, req.body);
             res.json({ mcpResponse: data });
         });
         this.post("/stdio/list", async (req, res) => {
-            // Promise.all(
-            //     [...this.mcps.keys()].map((mcpId) => {
-            //         return new Promise((resolve, reject) => {
-            //             let mcpInstance = this.mcps.get(mcpId);
-            //             let p = mcpInstance.process;
-            //             p.stdout.addListener("data", (detail) => {
-            //                 resolve({
-            //                     mcpId,
-            //                     description: mcpInstance.description,
-            //                     methods: JSON.parse(detail.toString()).result,
-            //                 });
-            //             });
-            //             p.stdin.write(
-            //                 JSON.stringify({
-            //                     method: "tools/list",
-            //                     args: {},
-            //                 }) + "\n",
-            //             );
-            //         });
-            //     }),
-            // ).then((result) => res.json(result));
             let result = await this.listAvailableMcpServers();
             res.json({ success: true, result });
         });
         return this;
     }
 
+    /**
+     * 列舉所有mcp列表
+     * @returns {{mcpId:string,description:string,methods:string[]}}
+     */
     listAvailableMcpServers() {
         return Promise.all(
             [...this.mcps.keys()].map((mcpId) => {
@@ -321,6 +295,12 @@ export class WebServer {
         );
     }
 
+    /**
+     * 向指定mcp發送消息
+     * @param {string} mcpId mcp實例id
+     * @param {{[key:string]:any}} body 發送消息
+     * @returns {Promise<success:boolean,reason?:string,data?:any>}
+     */
     requestMcpServer(mcpId, body) {
         return new Promise((resolve, reject) => {
             let p = this.mcps.get(mcpId);
