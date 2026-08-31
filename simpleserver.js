@@ -4,6 +4,7 @@ import { createInterface } from "readline";
  * @typedef {{[key:string]:any}} CalculationArgument 計算參數
  * @typedef {{success:boolean,reason?:string,result:any}} CalculationResult 計算結果
  * @typedef {(args:CalculationArgument)=>CalculationResult} CalculationLogic 計算邏輯
+ * @typedef {{pathname:string,args?:{[key:string]:any}}} CalculationCallArgument 調用參數
  */
 
 class StdioServer {
@@ -77,7 +78,7 @@ class StdioServer {
 
     /**
      * 接收消息
-     * @param {{pathname:string,args:{[key:string]:any}}} o 要傳輸的消息
+     * @param {CalculationCallArgument} o 要傳輸的消息
      */
     receive(o) {
         if (!o) throw new Error("O can't be empty");
@@ -121,8 +122,4 @@ new StdioServer()
     })
     .receive({
         pathname: "tools/list",
-        args: {
-            a: 100,
-            b: 28,
-        },
     });
