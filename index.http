@@ -1,4 +1,4 @@
-@baseUrl=http://localhost:8882
+@baseUrl=http://localhost:8819
 
 ### 
 GET {{baseUrl}}/index?username=Johanson HTTP/1.1
@@ -41,7 +41,7 @@ Content-Type: application/json
 
 {
     "mcpId":"f96a398fec22c99936feaebc2a9bec6e",
-    "method":"hi",
+    "method":"hix",
     "args":{
        "username":"Thomas"
     }

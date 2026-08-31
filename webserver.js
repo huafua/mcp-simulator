@@ -250,46 +250,93 @@ export class WebServer {
      */
     applyStdio() {
         this.loadMcps();
-        this.post("/stdio/call", (req, res, server) => {
+        this.post("/stdio/call", async (req, res, server) => {
             let mcpId = req.body.mcpId;
+            // let p = this.mcps.get(mcpId);
+            // if (!p) {
+            //     return res.json({
+            //         success: false,
+            //         reason: `No MCP with id '${mcpId}' found`,
+            //     });
+            // }
+            // p.process.stdout.addListener("data", (data) =>
+            //     setTimeout(() => {
+            //         res.end(data);
+            //         p.process.stdout.removeAllListeners();
+            //     }),
+            // );
+            // return p.process.stdin.write(JSON.stringify(req.body) + "\n");
+            let data = await this.requestMcpServer(mcpId, req.body);
+            res.json({ mcpResponse: data });
+        });
+        this.post("/stdio/list", async (req, res) => {
+            // Promise.all(
+            //     [...this.mcps.keys()].map((mcpId) => {
+            //         return new Promise((resolve, reject) => {
+            //             let mcpInstance = this.mcps.get(mcpId);
+            //             let p = mcpInstance.process;
+            //             p.stdout.addListener("data", (detail) => {
+            //                 resolve({
+            //                     mcpId,
+            //                     description: mcpInstance.description,
+            //                     methods: JSON.parse(detail.toString()).result,
+            //                 });
+            //             });
+            //             p.stdin.write(
+            //                 JSON.stringify({
+            //                     method: "tools/list",
+            //                     args: {},
+            //                 }) + "\n",
+            //             );
+            //         });
+            //     }),
+            // ).then((result) => res.json(result));
+            let result = await this.listAvailableMcpServers();
+            res.json({ success: true, result });
+        });
+        return this;
+    }
+
+    listAvailableMcpServers() {
+        return Promise.all(
+            [...this.mcps.keys()].map((mcpId) => {
+                return new Promise((resolve, reject) => {
+                    let mcpInstance = this.mcps.get(mcpId);
+                    let p = mcpInstance.process;
+                    p.stdout.addListener("data", (detail) => {
+                        resolve({
+                            mcpId,
+                            description: mcpInstance.description,
+                            methods: JSON.parse(detail.toString()).result,
+                        });
+                    });
+                    p.stdin.write(
+                        JSON.stringify({
+                            method: "tools/list",
+                            args: {},
+                        }) + "\n",
+                    );
+                });
+            }),
+        );
+    }
+
+    requestMcpServer(mcpId, body) {
+        return new Promise((resolve, reject) => {
             let p = this.mcps.get(mcpId);
             if (!p) {
-                return res.json({
+                reject({
                     success: false,
                     reason: `No MCP with id '${mcpId}' found`,
                 });
             }
             p.process.stdout.addListener("data", (data) =>
                 setTimeout(() => {
-                    res.end(data);
+                    resolve(JSON.parse(data));
                     p.process.stdout.removeAllListeners();
                 }),
             );
-            return p.process.stdin.write(JSON.stringify(req.body) + "\n");
+            return p.process.stdin.write(JSON.stringify(body) + "\n");
         });
-        this.post("/stdio/list", (req, res) => {
-            Promise.all(
-                [...this.mcps.keys()].map((mcpId) => {
-                    return new Promise((resolve, reject) => {
-                        let mcpInstance = this.mcps.get(mcpId);
-                        let p = mcpInstance.process;
-                        p.stdout.addListener("data", (detail) => {
-                            resolve({
-                                mcpId,
-                                description: mcpInstance.description,
-                                methods: JSON.parse(detail.toString()).result,
-                            });
-                        });
-                        p.stdin.write(
-                            JSON.stringify({
-                                method: "tools/list",
-                                args: {},
-                            }) + "\n",
-                        );
-                    });
-                }),
-            ).then((result) => res.json(result));
-        });
-        return this;
     }
 }

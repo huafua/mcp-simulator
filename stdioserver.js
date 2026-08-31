@@ -82,19 +82,21 @@ class StdioServer {
                     reason: `Can't find method for ${method}`,
                 }));
 
-            let result = {
-                success: true,
-                result: await handler.call(null, args),
-            };
+            let result = await handler.call(null, args);
+            if (!Object.hasOwn(result, "reason")) {
+                result = Object.assign(result, { success: true });
+            }
             this.send(result);
         });
     }
 
     listTools() {
         this.register("tools/list", () => {
-            return [...this.registerdMethods.keys()].filter(
-                (n) => n !== "tools/list",
-            );
+            return {
+                result: [...this.registerdMethods.keys()].filter(
+                    (n) => n !== "tools/list",
+                ),
+            };
         });
     }
 
