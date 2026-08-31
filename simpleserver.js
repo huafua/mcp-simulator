@@ -80,6 +80,7 @@ class StdioServer {
     receive(o) {
         if (!o) throw new Error("O can't be empty");
         this.server.emit("line", JSON.stringify(o) + "\n");
+        return this;
     }
 }
 
@@ -114,5 +115,12 @@ new StdioServer()
         args: {
             a: 10,
             b: 2,
+        },
+    })
+    .receive({
+        pathname: "tools/list",
+        args: {
+            a: 100,
+            b: 28,
         },
     });
