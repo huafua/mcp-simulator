@@ -70,7 +70,7 @@ class StdioServer {
                 this.server.close();
             }
         });
-        return Promise.resolve();
+        return this;
     }
 
     /**
@@ -83,8 +83,7 @@ class StdioServer {
     }
 }
 
-let server = new StdioServer();
-server
+new StdioServer()
     .register("tools/list", (args) => {
         return {
             success: true,
@@ -110,12 +109,10 @@ server
         };
     })
     .start()
-    .then(() =>
-        server.receive({
-            pathname: "minus",
-            args: {
-                a: 10,
-                b: 2,
-            },
-        }),
-    );
+    .receive({
+        pathname: "minus",
+        args: {
+            a: 10,
+            b: 2,
+        },
+    });
