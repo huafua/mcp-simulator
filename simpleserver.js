@@ -1,4 +1,5 @@
 import { createInterface } from "readline";
+import { fileURLToPath } from "url";
 
 /**
  * @typedef {{[key:string]:any}} CalculationArgument 計算參數
@@ -8,7 +9,12 @@ import { createInterface } from "readline";
  */
 
 class StdioServer {
-    constructor() {
+    /**
+     * 構造函數
+     * @param {string} description 服務描述
+     */
+    constructor(description = "simple server") {
+        this.description = description;
         this.server = createInterface({
             input: process.stdin,
             output: process.stdout,
@@ -17,6 +23,13 @@ class StdioServer {
          * @type {Map<string,CalculationLogic>}
          */
         this.methods = new Map();
+    }
+
+    get information() {
+        return {
+            description: this.description,
+            url: fileURLToPath(import.meta.url),
+        };
     }
 
     /**
@@ -52,24 +65,29 @@ class StdioServer {
         return this.methods.get(pathname);
     }
 
+    /**
+     * 向外邊丟數據
+     * @param {object} o 要發送的消息
+     */
     send(o) {
         if (!o) throw new Error("O can't be empty");
         process.stdout.write(JSON.stringify(o) + "\n");
     }
 
+    /**
+     * 啓動服務
+     * @returns {StdioServer}
+     */
     start() {
-        this.server.on("line", (text) => {
+        this.server.on("line", async (text) => {
             text = text.trim();
             try {
                 let { pathname, args } = JSON.parse(text);
                 let callback = this.take(pathname);
-                let result = callback.call(this, args);
+                let result = await callback.call(this, args);
                 this.send(result);
             } catch (e) {
-                this.send({
-                    success: false,
-                    message: "malformed JSON",
-                });
+                this.send({ success: false, message: "malformed JSON" });
                 this.server.close();
             }
         });
@@ -87,39 +105,25 @@ class StdioServer {
     }
 }
 
-new StdioServer()
+export const server = new StdioServer()
     .register("tools/list", (args) => {
-        return {
-            success: true,
-            result: "Alice Bruce Chris Daniel Emma Frank Grace Henry Jake"
-                .split(/\s+/)
-                .map((name) => ({
-                    name,
-                    gender: Math.random() > 0.5 ? "female" : "male",
-                    age: Math.ceil(Math.random() * 20) + 40,
-                })),
-        };
+        return new Promise((resolve, reject) => {
+            setTimeout(() => {
+                resolve({
+                    success: true,
+                    result: "Alice Bruce Chris Daniel Emma Frank Grace Henry Jake"
+                        .split(/\s+/)
+                        .map((name) => ({
+                            name,
+                            gender: Math.random() > 0.5 ? "female" : "male",
+                            age: Math.ceil(Math.random() * 20) + 40,
+                        })),
+                });
+            }, 3000);
+        });
     })
-    .register("plus", ({ a, b }) => {
-        return {
-            success: true,
-            result: a + b,
-        };
-    })
-    .register("minus", ({ a, b }) => {
-        return {
-            success: true,
-            result: a - b,
-        };
-    })
+    .register("plus", ({ a, b }) => ({ success: true, result: a + b }))
+    .register("minus", ({ a, b }) => ({ success: true, result: a - b }))
     .start()
-    .receive({
-        pathname: "minus",
-        args: {
-            a: 10,
-            b: 2,
-        },
-    })
-    .receive({
-        pathname: "tools/list",
-    });
+    .receive({ pathname: "minus", args: { a: 10, b: 2 } })
+    .receive({ pathname: "tools/list" });
